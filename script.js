@@ -255,464 +255,372 @@ const url =
 
 
 const response =
-            await fetch(url);
+await fetch(url);
 
 
-        if (!response.ok) {
+if (!response.ok) {
 
-            throw new Error(
-                "Weather service unavailable."
+throw new Error(
+  "Weather service unavailable."
             );
         }
 
 
-        const data =
-            await response.json();
+const data =
+await response.json();
+
+updateCurrentWeather(data);
+
+updateForecast(data);
+
+$("updated").textContent =
+"Updated just now";
+
+} catch (error) {
+
+showError(
+error.message ||
+"Unable to load weather."
+);
 
 
-        updateCurrentWeather(data);
+} finally {
 
-        updateForecast(data);
-
-
-        $("updated").textContent =
-            "Updated just now";
-
-
-    } catch (error) {
-
-        showError(
-            error.message ||
-            "Unable to load weather."
-        );
-
-
-    } finally {
-
-        showLoading(false);
-    }
+showLoading(false);
+}
 }
 
 
-// ==========================================
-// UPDATE CURRENT WEATHER
-// ==========================================
-
 function updateCurrentWeather(data) {        
+const current =
+data.current;
+const daily =
+data.daily;
 
-    const current =
-        data.current;
+const [
+condition,
+icon
+] =
+getWeatherInfo(
+current.weather_code
+);
 
-    const daily =
-        data.daily;
+$("locationName").innerHTML =
 
+`<strong>${currentLocation.name}</strong>` +
 
-    const [
-        condition,
-        icon
-    ] =
-        getWeatherInfo(
-            current.weather_code
-        );
-
-
-    $("locationName").innerHTML =
-
-        `<strong>${currentLocation.name}</strong>` +
-
-        (
-            currentLocation.country
-                ? `, ${currentLocation.country}`
-                : ""
-        );
-
+(
+currentLocation.country
+? `, ${currentLocation.country}`
+: ""
+);
 
     $("temperature").textContent =
-
-        Math.round(
-            current.temperature_2m
-        );
-
+    Math.round(
+    current.temperature_2m
+    );
 
     $("feelsLike").textContent =
-
-        `${Math.round(
-            current.apparent_temperature
-        )}°`;
-
+    `${Math.round(
+    current.apparent_temperature
+    )}°`;
 
     $("condition").textContent =
-        condition;
-
+    condition;
 
     $("weatherIcon").textContent =
         icon;
 
-
     $("humidity").textContent =
 
-        `${current.relative_humidity_2m}%`;
-
+    `${current.relative_humidity_2m}%`;
 
     $("wind").textContent =
 
-        `${Math.round(
-            current.wind_speed_10m
-        )} km/h`;
-
+    `${Math.round(
+    current.wind_speed_10m
+    )} km/h`;
 
     $("sunrise").textContent =
 
-        formatTime(
-            daily.sunrise[0]
-        );
-
+    formatTime(
+    daily.sunrise[0]
+    );
 
     $("sunset").textContent =
 
-        formatTime(
-            daily.sunset[0]
-        );
-
+    formatTime(
+    daily.sunset[0]
+    );
 
     $("currentDate").textContent =
 
-        formatDate(
-            new Date()
-        );
-
+    formatDate(
+    new Date()
+    );
 
     updateBackground(
-        current.weather_code
+    current.weather_code
     );
 }
 
 
-// ==========================================
-// UPDATE 7-DAY FORECAST
-// ==========================================
-
 function updateForecast(data) {
+const daily =
+data.daily;
 
-    const daily =
-        data.daily;
+$("forecast").innerHTML = "";
 
+for (
+let i = 0;
+    i < 7;
+    i++
+) {
 
-    $("forecast").innerHTML = "";
+const date =
+  new Date(
+daily.time[i]
+);
 
+const dayName =
 
-    for (
-        let i = 0;
-        i < 7;
-        i++
-    ) {
+i === 0
 
-        const date =
-            new Date(
-                daily.time[i]
-            );
+? "Today"
 
-
-        const dayName =
-
-            i === 0
-
-                ? "Today"
-
-                : date.toLocaleDateString(
-                    [],
-                    {
-                        weekday: "short"
-                    }
-                );
-
-
-        const [
-            condition,
-            icon
-        ] =
-            getWeatherInfo(
-                daily.weather_code[i]
-            );
-
-
-        const rain =
-
-            daily
-                .precipitation_probability_max[i]
-                ?? 0;
-
-
-        const card =
-            document.createElement(
-                "div"
-            );
-
-
-        card.className =
-            "day";
-
-
-        card.innerHTML = `
-
-            <div class="day-name">
-                ${dayName}
-            </div>
-
-            <div class="day-icon">
-                ${icon}
-            </div>
-
-            <div class="rain">
-                💧 ${rain}% rain
-            </div>
-
-            <div class="temps">
-
-                <span class="max">
-                    ${Math.round(
-                        daily.temperature_2m_max[i]
-                    )}°
-                </span>
-
-                <span class="min">
-                    ${Math.round(
-                        daily.temperature_2m_min[i]
-                    )}°
-                </span>
-
-            </div>
-        `;
-
-
-        card.title =
-            condition;
-
-
-        $("forecast")
-            .appendChild(card);
+: date.toLocaleDateString(
+    [],
+    {
+weekday: "short"
     }
+    );
+
+const [
+condition,
+icon
+] =
+
+getWeatherInfo(
+daily.weather_code[i]
+);
+
+const rain =
+
+daily
+.precipitation_probability_max[i]
+?? 0;
+
+const card =
+document.createElement(
+"div"
+);
+
+card.className =
+"day";
+
+card.innerHTML = `
+
+<div class="day-name">
+${dayName}
+</div>
+
+<div class="day-icon">
+${icon}
+</div>
+
+<div class="rain">
+💧 ${rain}% rain
+</div>
+
+<div class="temps">
+
+<span class="max">
+${Math.round(
+daily.temperature_2m_max[i]
+)}°
+</span>
+
+<span class="min">
+${Math.round(
+daily.temperature_2m_min[i]
+)}°
+</span>
+
+</div>
+`;
+
+card.title =
+condition;
+
+$("forecast")
+.appendChild(card);
+}
 }
 
-
-// ==========================================
-// CHANGE BACKGROUND
-// ==========================================
 
 function updateBackground(code) {
 
+if (code >= 95) {
 
-    // Thunderstorm
+document.body.style.background =
 
-    if (code >= 95) {
+"radial-gradient(" +
+"circle at 20% 20%, " +
+"#596b9d, transparent 30%), " +
 
-        document.body.style.background =
-
-            "radial-gradient(" +
-            "circle at 20% 20%, " +
-            "#596b9d, transparent 30%), " +
-
-            "linear-gradient(" +
-            "135deg,#111827,#28364d)";
-
+"linear-gradient(" +
+"135deg,#111827,#28364d)";
 
     }
 
 
-    // Rain
+else if (code >= 51) {
 
-    else if (code >= 51) {
+document.body.style.background =
 
-        document.body.style.background =
+"radial-gradient(" +
+"circle at 15% 15%, " +
+"#527a9c, transparent 30%), " +
 
-            "radial-gradient(" +
-            "circle at 15% 15%, " +
-            "#527a9c, transparent 30%), " +
+"linear-gradient(" +
+"135deg,#172b3b,#263f52)";
 
-            "linear-gradient(" +
-            "135deg,#172b3b,#263f52)";
+}
 
+else if (code <= 1) {
 
-    }
+document.body.style.background =
 
+"radial-gradient(" +
+"circle at 15% 15%, " +
+"#ffb84d, transparent 28%), " +
 
-    // Clear weather
+"radial-gradient(" +
+"circle at 85% 20%, " +
+"#8e7cff, transparent 32%), " +
 
-    else if (code <= 1) {
-
-        document.body.style.background =
-
-            "radial-gradient(" +
-            "circle at 15% 15%, " +
-            "#ffb84d, transparent 28%), " +
-
-            "radial-gradient(" +
-            "circle at 85% 20%, " +
-            "#8e7cff, transparent 32%), " +
-
-            "linear-gradient(" +
-            "135deg,#182755,#252d67)";
-
-
-    }
-
-
-    // Cloudy
-
-    else {
-
-        document.body.style.background =
-
-            "radial-gradient(" +
-            "circle at 15% 15%, " +
-            "#65a7ff, transparent 30%), " +
-
-            "radial-gradient(" +
-            "circle at 85% 25%, " +
-            "#7c5cff, transparent 32%), " +
-
-            "linear-gradient(" +
-            "135deg,#101b3c,#1b2853)";
-    }
+"linear-gradient(" +
+"135deg,#182755,#252d67)";
 }
 
 
-// ==========================================
-// USE MY LOCATION
-// ==========================================
+else {
+    
+document.body.style.background =
+
+"radial-gradient(" +
+"circle at 15% 15%, " +
+"#65a7ff, transparent 30%), " +
+
+"radial-gradient(" +
+"circle at 85% 25%, " +
+"#7c5cff, transparent 32%), " +
+
+"linear-gradient(" +
+"135deg,#101b3c,#1b2853)";
+}
+}
+
 
 function useMyLocation() {
 
+if (!navigator.geolocation) {
 
-    if (!navigator.geolocation) {
-
-        showError(
-            "Geolocation is not supported " +
-            "by this browser."
-        );
-
-        return;
-    }
-
-
-    showLoading(true);
-
-
-    navigator.geolocation.getCurrentPosition(
-
-        async position => {
-
-
-            currentLocation = {
-
-                latitude:
-                    position.coords.latitude,
-
-                longitude:
-                    position.coords.longitude,
-
-                name:
-                    "My Location",
-
-                country:
-                    ""
-            };
-
-
-            await getWeather();
-        },
-
-
-        error => {
-
-            showLoading(false);
-
-
-            showError(
-                "Location permission was denied. " +
-                "Search for your city instead."
-            );
-        },
-
-
-        {
-
-            enableHighAccuracy:
-                true,
-
-            timeout:
-                10000,
-
-            maximumAge:
-                300000
-        }
-    );
+showError(
+"Geolocation is not supported " +
+"by this browser."
+);
+    
+return;
 }
 
 
-// ==========================================
-// SEARCH BUTTON
-// ==========================================
+showLoading(true);
+
+navigator.geolocation.getCurrentPosition(
+
+async position => {
+
+currentLocation = {
+
+latitude:
+position.coords.latitude,
+longitude:
+position.coords.longitude,
+
+name:
+"My Location",
+
+country:
+""
+};
+
+await getWeather();
+},
+    
+error => {
+
+showLoading(false);
+
+showError(
+"Location permission was denied. " +
+"Search for your city instead."
+);
+},
+
+{
+
+enableHighAccuracy:
+true,
+timeout:
+10000,
+maximumAge:
+300000
+}
+);
+}
+
+
 
 $("searchBtn")
-    .addEventListener(
-        "click",
-        () => {
+.addEventListener(
+"click",
+() => {
 
-            searchCity(
-                $("cityInput").value
-            );
+searchCity(
+$("cityInput").value
+);
+}
+);
 
-        }
-    );
-
-
-// ==========================================
-// ENTER KEY SEARCH
-// ==========================================
 
 $("cityInput")
-    .addEventListener(
-        "keydown",
-        event => {
+.addEventListener(
+"keydown",
+event => {
 
-            if (
-                event.key === "Enter"
-            ) {
+if (
+event.key === "Enter"
+) {
 
-                searchCity(
-                    $("cityInput").value
-                );
-            }
+searchCity(
+$("cityInput").value
+);
+}
 
-        }
-    );
-
-
-// ==========================================
-// LOCATION BUTTON
-// ==========================================
+}
+);
 
 $("locationBtn")
-    .addEventListener(
-        "click",
-        useMyLocation
-    );
-
-
-// ==========================================
-// REFRESH BUTTON
-// ==========================================
+.addEventListener(
+"click",
+useMyLocation
+);
 
 $("refreshBtn")
-    .addEventListener(
-        "click",
-        getWeather
-    );
-
-
-// ==========================================
-// INITIAL WEATHER
-// ==========================================
+.addEventListener(
+"click",
+getWeather
+);
 
 getWeather();
